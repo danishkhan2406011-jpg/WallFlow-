@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WallFlow - Premium Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { background: linear-gradient(135deg, #f5f7ff 0%, #c3dafe 100%); min-height: 100vh; font-family: sans-serif; overflow-x: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.4); }
+        #sidebar { transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); z-index: 999; }
+        .sidebar-open { transform: translateX(0) !important; }
+        #adminBtn { display: none; }
+        .hidden { display: none; }
+        .mobile-logout { margin-top: auto; padding: 1.25rem; background: #fee2e2; border-radius: 1.5rem; color: #dc2626; font-weight: 800; display: flex; align-items: center; gap: 1rem; border: 1px solid #fecaca; transition: all 0.2s; }
+        .mobile-logout:active { scale: 0.95; }
+    </style>
+</head>
+<body class="p-4">
+
+    <header class="flex items-center justify-between mb-6 relative z-10">
+        <div class="flex items-center gap-3">
+            <button onclick="openSidebar()" class="p-3 glass rounded-2xl shadow-md active:scale-90 transition">
+                <i data-lucide="menu" class="text-blue-600"></i>
+            </button>
+            <h1 class="text-2xl font-black italic text-blue-900 tracking-tighter">WallFlow</h1>
+        </div>
+        <div id="authSection">
+            <button id="loginBtn" onclick="googleLogin()" class="bg-white text-blue-600 px-5 py-2 rounded-2xl font-bold shadow-md flex items-center gap-2">
+                <i data-lucide="log-in" class="w-4 h-4"></i> Login
+            </button>
+            <div id="userInfo" class="hidden flex items-center gap-2 glass p-1 pr-4 rounded-full border border-blue-200">
+                <img id="userImg" src="" class="w-8 h-8 rounded-full border-2 border-blue-400">
+                <span id="userName" class="text-xs font-black text-blue-800 uppercase"></span>
+            </div>
+        </div>
+    </header>
+
+    <div class="relative mb-8 max-w-2xl mx-auto z-10">
+        <input type="text" id="searchInput" oninput="handleSearch(this.value)" placeholder="Search wallpapers..." class="w-full p-4 pl-14 glass rounded-3xl focus:outline-none ring-4 ring-transparent focus:ring-blue-100 shadow-xl border-none text-sm">
+        <i data-lucide="search" class="absolute left-5 top-4.5 text-gray-400"></i>
+    </div>
+
+    <div id="sidebarOverlay" onclick="closeSidebar()" class="fixed inset-0 bg-black/20 backdrop-blur-sm hidden z-[998]"></div>
+    <div id="sidebar" class="fixed top-0 left-0 h-full w-80 glass shadow-2xl p-6 -translate-x-full overflow-y-auto flex flex-col">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-2xl font-bold text-purple-700 italic">WallFlow</h2>
+            <button onclick="closeSidebar()"><i data-lucide="x" class="text-red-500 w-8 h-8"></i></button>
+        </div>
+        <nav class="space-y-2 flex-1">
+            <button onclick="location.reload()" class="w-full flex items-center gap-4 p-4 rounded-2xl hover:bg-white transition font-semibold text-gray-700">
+                <i data-lucide="home"></i> <span class="ln" data-en="Home" data-hi="होम">Home</span>
+            </button>
+            <button onclick="window.location.href='mailto:support@wallflow.com'" class="w-full flex items-center gap-4 p-4 rounded-2xl hover:bg-white transition font-semibold text-gray-700">
+                <i data-lucide="help-circle"></i> <span class="ln" data-en="Support" data-hi="सपोर्ट">Support</span>
+            </button>
+            <button onclick="toggleLang()" class="w-full flex items-center gap-4 p-4 rounded-2xl hover:bg-white transition font-semibold text-gray-700">
+                <i data-lucide="languages"></i> <span id="langTxt">English / Hindi</span>
+            </button>
+            <div class="w-full p-4 rounded-2xl bg-white/50 border border-blue-100 mt-2">
+                <div class="flex items-center gap-4 font-semibold text-gray-700 mb-1"><i data-lucide="wallet"></i> <span class="ln" data-en="Balance" data-hi="बैलेंस">Balance</span></div>
+                <p id="userBalanceDisplay" class="text-2xl font-black text-blue-700 ml-10">₹0.00</p>
+            </div>
+            <button onclick="rateApp()" class="w-full flex items-center gap-4 p-4 rounded-2xl bg-yellow-50 text-yellow-700 transition font-bold mt-2">
+                <i data-lucide="star"></i> <span class="ln" data-en="Rate & Earn Reward" data-hi="रेट करें और इनाम पाएं">Rate & Earn</span>
+            </button>
+            <button id="adminBtn" onclick="checkAdmin()" class="w-full flex items-center justify-center gap-3 p-4 rounded-2xl bg-indigo-600 text-white shadow-xl mt-4 font-black uppercase text-sm">Admin Panel</button>
+        </nav>
+        <button id="sidebarLogout" onclick="googleLogout()" class="hidden mobile-logout mb-4">
+            <i data-lucide="log-out"></i> <span class="ln" data-en="Logout" data-hi="लॉगआउट">Logout</span>
+        </button>
+    </div>
+
+    <main class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 p-2" id="productGrid"></main>
+
+    <div id="qrModal" class="fixed inset-0 bg-black/90 hidden flex flex-col items-center justify-center p-6 text-white z-[5000]">
+        <div class="bg-white p-6 rounded-[40px] text-center max-w-xs w-full text-black">
+            <h3 class="font-black mb-1 uppercase text-indigo-900">Payment Gateway</h3>
+            <div id="timerDisplay" class="text-indigo-600 font-bold text-xl mb-2">30s</div>
+            <img src="my-qr.png" class="w-full rounded-2xl border-4 border-indigo-600 mb-4 shadow-lg" alt="QR">
+            <button onclick="cancelPayment()" class="w-full bg-red-500 py-3 rounded-xl font-bold text-white shadow-md">CANCEL</button>
+        </div>
+    </div>
+
+    <div id="adminPanel" class="fixed inset-0 glass z-[2000] hidden p-4 overflow-y-auto">
+        <div class="max-w-6xl mx-auto bg-white rounded-[40px] p-8 shadow-2xl mt-6 mb-12">
+            <div class="flex justify-between items-center mb-10">
+                <h2 class="text-2xl font-black text-indigo-900 uppercase italic">Admin Master</h2>
+                <button onclick="closeAdmin()" class="bg-red-50 p-3 rounded-full text-red-600"><i data-lucide="x"></i></button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="space-y-6">
+                    <div class="p-6 bg-blue-50 rounded-[32px] border border-blue-100">
+                        <h3 class="font-bold text-blue-700 mb-4 uppercase text-xs tracking-widest">Reward User (Balance)</h3>
+                        <div class="flex gap-2 text-sm">
+                           <input type="text" id="targetEmail" placeholder="User Email" class="w-full p-3 rounded-xl border-none ring-1 ring-blue-200">
+                           <input type="number" id="bonusAmount" placeholder="₹" class="w-24 p-3 rounded-xl border-none ring-1 ring-blue-200">
+                           <button onclick="addCustomBonus()" class="bg-blue-600 text-white px-4 rounded-xl font-bold">ADD</button>
+                        </div>
+                    </div>
+                    <div class="p-6 bg-green-50 rounded-[32px] border border-green-100">
+                        <h3 class="font-bold text-green-700 mb-4 uppercase text-xs">New Ratings & Feedbacks</h3>
+                        <div id="ratingsList" class="space-y-2 max-h-60 overflow-y-auto text-[10px]"></div>
+                    </div>
+                    <div class="p-6 bg-yellow-50 rounded-[32px] border border-yellow-200">
+                        <h3 class="font-bold text-yellow-700 mb-4 uppercase text-xs italic">Recent Sales</h3>
+                        <div id="salesTracker" class="space-y-2 max-h-40 overflow-y-auto text-[10px]"></div>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="p-6 bg-indigo-50 rounded-[32px] border border-indigo-100">
+                        <h3 class="font-bold text-indigo-700 mb-4 uppercase text-xs">Upload New Wallpaper</h3>
+                        <div class="space-y-3">
+                            <input type="text" id="pName" placeholder="Name" class="w-full p-3 rounded-xl border-none ring-1 ring-indigo-200 text-sm">
+                            <input type="text" id="pImageURL" placeholder="Image Direct Link" class="w-full p-3 rounded-xl border-none ring-1 ring-indigo-200 text-sm">
+                            <input type="number" id="pPrice" placeholder="Price (INR)" class="w-full p-3 rounded-xl ring-1 ring-indigo-200 text-sm">
+                            <button onclick="addProduct()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold">PUBLISH</button>
+                        </div>
+                    </div>
+                    <div class="p-6 bg-red-50 rounded-[32px] border border-red-100">
+                        <h3 class="font-bold text-red-700 mb-4 uppercase text-xs">Remove Wallpapers</h3>
+                        <div id="adminProdList" class="space-y-2 max-h-60 overflow-y-auto text-[10px]"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, setDoc, doc, getDoc, updateDoc, query, orderBy, increment, deleteDoc, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAuTvD3xcVKqf78JO4FVTHTxDsEDRQZLYY",
+            authDomain: "wallflow1.firebaseapp.com",
+            projectId: "wallflow1",
+            storageBucket: "wallflow1.firebasestorage.app",
+            messagingSenderId: "65278651060",
+            appId: "1:65278651060:web:6bd0bef91594cc224645e1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+
+        let currentUser = null;
+        let payTimer = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('loginBtn').classList.add('hidden');
+                document.getElementById('userInfo').classList.remove('hidden');
+                document.getElementById('sidebarLogout').classList.remove('hidden');
+                document.getElementById('userName').innerText = user.displayName.split(' ')[0];
+                document.getElementById('userImg').src = user.photoURL;
+                const snap = await getDoc(doc(db, "users", user.uid));
+                if(snap.exists()) {
+                    document.getElementById('userBalanceDisplay').innerText = `₹${snap.data().balance}.00`;
+                } else {
+                    await setDoc(doc(db, "users", user.uid), { email: user.email, balance: 0 });
+                }
+            } else {
+                currentUser = null;
+                document.getElementById('loginBtn').classList.remove('hidden');
+                document.getElementById('userInfo').classList.add('hidden');
+                document.getElementById('sidebarLogout').classList.add('hidden');
+            }
+        });
+
+        window.googleLogin = async () => { try { await signInWithPopup(auth, provider); } catch(e) {} };
+        window.googleLogout = async () => { if(confirm("Logout from WallFlow?")) { await signOut(auth); location.reload(); } };
+
+        window.rateApp = async () => {
+            if(!currentUser) return alert("Pehle Login karein reward ke liye!");
+            let r = prompt("Hamein 1 se 5 star de:");
+            let m = prompt("Kuch likhna chahte hain?");
+            if(r >= 1 && r <= 5) {
+                await addDoc(collection(db, "ratings"), { email: currentUser.email, stars: r, feedback: m || "No msg", date: new Date().toLocaleString() });
+                alert("Dhanyawad! Admin aapki rating check karke balance add kar dega.");
+            }
+        };
+
+        window.addCustomBonus = async () => {
+            const email = document.getElementById('targetEmail').value;
+            const amt = parseInt(document.getElementById('bonusAmount').value);
+            const snap = await getDocs(query(collection(db, "users"), where("email", "==", email)));
+            if(snap.empty) return alert("User nahi mila!");
+            await updateDoc(doc(db, "users", snap.docs[0].id), { balance: increment(amt) });
+            alert(`₹${amt} Reward bhej diya gaya!`);
+            loadAdminData();
+        };
+
+        window.loadAdminData = async () => {
+            const sSnap = await getDocs(query(collection(db, "sales"), orderBy("date", "desc")));
+            document.getElementById('salesTracker').innerHTML = sSnap.docs.map(d => `<div class="p-2 border-b bg-white rounded mb-1 text-[10px]">📧 ${d.data().buyerEmail} <br> 📦 ${d.data().product}</div>`).join('');
+            const rSnap = await getDocs(query(collection(db, "ratings"), orderBy("date", "desc")));
+            document.getElementById('ratingsList').innerHTML = rSnap.docs.map(d => `<div class="p-2 border-b bg-white rounded mb-1 text-[10px]">⭐ ${d.data().stars} - <b>${d.data().email}</b><br>${d.data().feedback}</div>`).join('');
+            const pSnap = await getDocs(collection(db, "products"));
+            document.getElementById('adminProdList').innerHTML = pSnap.docs.map(dDoc => `<div class="flex justify-between p-2 bg-white rounded mb-1 text-[10px]"><span>${dDoc.data().name}</span><button onclick="delProd('${dDoc.id}')" class="text-red-500 font-bold uppercase">Del</button></div>`).join('');
+        };
+
+        window.delProd = async (id) => { if(confirm("Confirm Remove?")) { await deleteDoc(doc(db, "products", id)); loadProducts(); loadAdminData(); } };
+
+        window.addProduct = async () => {
+            const n = document.getElementById('pName').value, u = document.getElementById('pImageURL').value, p = document.getElementById('pPrice').value;
+            if(n && u && p) { await addDoc(collection(db, "products"), { name: n, image: u, price: p }); alert("Live!"); loadProducts(); loadAdminData(); }
+        };
+
+        window.payNow = async (name, price) => {
+            if(!currentUser) return alert("Please Login!");
+            document.getElementById('qrModal').classList.remove('hidden');
+            let t = 30;
+            payTimer = setInterval(() => {
+                t--; document.getElementById('timerDisplay').innerText = t + "s";
+                if(t <= 0) { clearInterval(payTimer); completePurchase(name, price); }
+            }, 1000);
+        };
+
+        window.cancelPayment = () => { clearInterval(payTimer); document.getElementById('qrModal').classList.add('hidden'); };
+
+        async function completePurchase(name, price) {
+            document.getElementById('qrModal').classList.add('hidden');
+            await addDoc(collection(db, "sales"), { buyerEmail: currentUser.email, product: name, amount: price, date: new Date().toLocaleString() });
+            alert("Payment Recorded! Item Name: " + name);
+        }
+
+        window.loadProducts = async () => {
+            const snap = await getDocs(query(collection(db, "products"), orderBy("name")));
+            document.getElementById('productGrid').innerHTML = snap.docs.map(d => {
+                const p = d.data();
+                return `
+                    <div class="glass p-4 rounded-[32px] shadow-xl">
+                        <img src="${p.image}" class="w-full h-56 object-cover rounded-2xl mb-4">
+                        <h3 class="font-black text-gray-800 text-sm uppercase">${p.name}</h3>
+                        <div class="flex justify-between items-center mt-4">
+                            <p class="text-indigo-600 font-black">₹${p.price}</p>
+                            <button onclick="payNow('${p.name}', '${p.price}')" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase active:scale-95 transition">Get Now</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        };
+
+        window.handleSearch = (v) => { document.getElementById('adminBtn').style.display = v.toLowerCase() === 'admin' ? 'flex' : 'none'; };
+        window.toggleLang = () => {
+            const isEn = document.getElementById('langTxt').innerText.includes('English');
+            document.querySelectorAll('.ln').forEach(e => e.innerText = e.getAttribute(isEn ? 'data-hi' : 'data-en'));
+            document.getElementById('langTxt').innerText = isEn ? 'Hindi / English' : 'English / Hindi';
+        };
+        window.openSidebar = () => { document.getElementById('sidebar').classList.add('sidebar-open'); document.getElementById('sidebarOverlay').classList.remove('hidden'); };
+        window.closeSidebar = () => { document.getElementById('sidebar').classList.remove('sidebar-open'); document.getElementById('sidebarOverlay').classList.add('hidden'); };
+        window.checkAdmin = () => { if(prompt("Admin Key:") === "8650") { document.getElementById('adminPanel').classList.remove('hidden'); loadAdminData(); } };
+        window.closeAdmin = () => document.getElementById('adminPanel').classList.add('hidden');
+
+        lucide.createIcons();
+        loadProducts();
+    </script>
+</body>
+</html>
